@@ -1,0 +1,46 @@
+# 轻量 CI：只做"不花钱、不装重依赖"的静态检查。
+# 目标：保证任何人 clone 后至少不会因为语法错误 / schema 损坏 / 误提交密钥而卡住。
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 只编译不执行：能抓语法/缩进错误，不触发模型与数据库连接
+      - name: 全项目语法检查
+        run: |
+          python -m compileall -q . && echo "✅ 所有 .py 编译通过"
+
+      # schema.json 是全项目唯一事实源，坏了整条链路都跑不了
+      - name: 校验 schema 与评测集
+        run: |
+          python - <<'PY'
+          import json
+          schema = json.load(open("data/schema.json", encoding="utf-8"))
+          assert "nodes" in schema and "relations" in schema, "schema.json 缺少 nodes/relations"
+          labels = {n["label"] for n in schema["nodes"]}
+          print(f"节点类型 {len(labels)} 个：{sorted(labels)}")
+          rels = {r["type"] for r in schema["relations"]}
+          print(f"关系类型 {len(rels)} 条")
+          lines = [l for l in open("data/eval_set.jsonl", encoding="utf-8") if l.strip()]
+          print(f"评测集 {len(lines)} 条")
+          PY
+
+      # 安全门：.env 绝不能进仓库
+      - name: 检查敏感文件未被提交
+        run: |
+          if git ls-files --error-unmatch .env > /dev/null 2>&1; then
+            echo "❌ .env 被提交进仓库了，请删除并检查 .gitignore"; exit 1
+          fi
+          echo "✅ 未发现 .env 入库"

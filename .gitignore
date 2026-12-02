@@ -13,3 +13,6 @@ __pycache__/
 # 本地生成物（可重建，按需决定是否纳入版本库）
 data/faiss_index/
 data/raw/product_base.parquet
+
+# 发布运营清单（只留本地，不进仓库）
+PUBLISH.md

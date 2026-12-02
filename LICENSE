@@ -1,21 +1,59 @@
-MIT License
+# 授权协议 / License
 
-Copyright (c) 2026 yao
+Copyright (c) 2026 yao. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本项目（`ecom_kg_recommend`，以下简称"本项目"）采用**「仅限学习参考、禁止商业使用」**授权。
+本项目**不属于** MIT / Apache-2.0 等 OSI 认可的开源协议范围。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+---
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+## 一、你可以做什么（允许）
+
+1. **学习与参考**：阅读源码、克隆到本地跑通，理解其中的知识图谱建模、Cypher 生成与校验、
+   规则排序与向量兜底等实现思路。
+2. **个人非商业练习**：在个人学习、课程作业、毕业设计、面试作品集中使用或改编，
+   但需保留本协议文件与原作者署名。
+3. **教学与分享**：在课堂、技术分享、博客文章中引用代码片段或截图，
+   需注明出处并附上本仓库链接。
+4. **提交 Issue / Pull Request**：欢迎指出问题、补充文档或改进实现。
+
+## 二、你不能做什么（禁止）
+
+1. **任何形式的商业使用**，包括但不限于：
+   - 用于公司内部系统、对外产品、SaaS 服务、付费工具；
+   - 用于商业咨询、外包交付、客户项目；
+   - 打包进付费课程、付费社群、付费专栏或任何付费内容中售卖；
+   - 二次销售、转授权、或以本项目为基础提供收费服务。
+2. **去除或隐藏署名**后再分发（包括删除本协议文件后转发）。
+3. 以本项目名义进行任何商业宣传、背书，或暗示作者为你的商业项目提供担保。
+4. 将本项目代码或衍生作品以任何开源/商业许可重新发布。
+
+## 三、商业授权
+
+如需商业使用（含企业内部使用、产品集成、二次开发交付），**必须事先取得作者书面授权**。
+
+联系方式（发布前请把邮箱替换成你自己的）：
+- GitHub：在仓库中开一个标题为 `[Commercial License]` 的 Issue
+- 邮箱：`your-email@example.com`
+
+授权范围、费用与交付方式由双方另行约定。
+
+## 四、免责声明
+
+本项目按"现状"提供，作者不对其适用性、正确性、稳定性作任何明示或暗示的担保。
+使用本项目产生的任何直接或间接损失，作者不承担责任。
+
+项目中出现的商品数据、品牌名、商品文案均为**虚构示例数据**，仅用于演示，
+不指向任何真实商品或商业主体。
+
+---
+
+## English Summary (non-binding)
+
+This project is licensed for **learning and reference only**. Commercial use of any kind
+is **prohibited** without prior written permission from the author. This is **not** an
+OSI-approved open-source license. For commercial licensing, open a GitHub Issue titled
+`[Commercial License]`.
+
+All product data, brand names and copy in this repository are **fictional sample data**
+created for demonstration purposes only.
