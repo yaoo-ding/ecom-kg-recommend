@@ -16,3 +16,9 @@ data/raw/product_base.parquet
 
 # 发布运营清单（只留本地，不进仓库）
 PUBLISH.md
+
+# 本地模型权重（2GB+，绝对不入库；用 .env 的 EMBEDDING_MODEL_PATH 指向本地目录）
+model/
+*.bin
+*.pt
+*.safetensors
