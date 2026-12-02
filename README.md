@@ -85,7 +85,7 @@
 flowchart LR
     R[原始商品表] --> C[清洗<br/>去重·白名单]
     C --> T[商品长文本<br/>product_text.jsonl]
-    C --> B[结构化表<br/>product_base.csv]
+    C --> B[结构化表<br/>product_base.parquet]
     T --> E[LLM 抽取<br/>实体+关系]
     E --> V{四层校验<br/>结构·词汇·三角·置信}
     V -->|通过| G[(Neo4j 图谱<br/>7 节点 · 8 关系)]
@@ -204,7 +204,8 @@ Effect（功效）、Scene（场景）、Crowd（人群/肤质）。
 
 ### ① 清洗 `offline/data_clean.py`
 去重、过滤无效价格/评分、类目品牌走白名单；产出两路：
-`product_base.csv`（结构化，入图用）与 `product_text.jsonl`（长文本，兜底检索用）。
+`product_base.parquet`（结构化，入图用）与 `product_text.jsonl`（长文本，兜底检索用）。
+结构化表默认写 parquet（保留 dtype、体积小、读取快）；环境缺 pyarrow 时自动降级为 `product_base.csv`。
 
 > 为什么先清洗再抽取：脏数据喂 LLM 只会抽出脏三元组，后面四层校验全是补救，
 > 成本比在源头拦掉高一个数量级。
