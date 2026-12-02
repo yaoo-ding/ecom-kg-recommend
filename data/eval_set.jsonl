@@ -1,0 +1,12 @@
+{"id": "e01", "query": "我是油皮，想找200以内不容易闷痘的防晒", "intent": "recommend", "expect_price_max": 200, "expect_effect": "不闷痘", "expect_category": "防晒"}
+{"id": "e02", "query": "送女朋友的礼物，300左右的香水，要显气质", "intent": "recommend", "expect_price_max": 330, "expect_category": "香水"}
+{"id": "e03", "query": "敏感肌能用的温和洁面，最好不含香精", "intent": "recommend", "expect_category": "洁面", "expect_crowd": "敏感肌", "expect_attribute": "无香精"}
+{"id": "e04", "query": "熬夜后皮肤干，想要保湿的面霜，预算300以内", "intent": "recommend", "expect_price_max": 300, "expect_category": "面霜", "expect_effect": "保湿"}
+{"id": "e05", "query": "有没有孕妇可以用的面霜", "intent": "recommend", "expect_category": "面霜", "expect_crowd": "孕妇"}
+{"id": "e06", "query": "学生党平价防晒，100以内", "intent": "recommend", "expect_price_max": 100, "expect_category": "防晒"}
+{"id": "e07", "query": "户外运动用的防晒，要防水防汗", "intent": "recommend", "expect_category": "防晒", "expect_attribute": "防水防汗"}
+{"id": "e08", "query": "约会想涂显白的口红", "intent": "recommend", "expect_category": "口红", "expect_effect": "显白"}
+{"id": "e09", "query": "SKU00101还有货吗，多少钱", "intent": "product_qa"}
+{"id": "e10", "query": "我要退货怎么操作", "intent": "after_sale"}
+{"id": "e11", "query": "你好，你是谁", "intent": "chitchat"}
+{"id": "e12", "query": "想买抗老精华，400以内", "intent": "recommend", "expect_price_max": 400, "expect_category": "精华", "expect_effect": "抗老紧致"}
