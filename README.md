@@ -6,7 +6,12 @@
 > 结构上刻意保持扁平（config.py + utils/ + offline/ + online/ + demo.py），
 > 面试时能一眼看清"离线建图"和"在线服务"的边界。
 
----
+![演示界面](docs/demo.png)
+
+**实测**：输入「我是油皮，想找200以内不容易闷痘的防晒」→ 图谱精确检索命中 3 款，
+全部 ≤200 元，Cypher 一次通过（重试 0 次）。完整结果与链路元信息见
+[docs/demo-result.png](docs/demo-result.png)。
+
 
 ## 一、目录结构
 
@@ -215,6 +220,8 @@ python offline/evaluate.py --verbose     # 离线评测，7 个指标 + 每条�
 | `build_faiss.py` | 实体索引 68 个（7 个 Label 各一个）+ 商品索引 24 条 |
 
 **在线单条实测**
+
+![完整结果](docs/demo-result.png)
 
 ```
 python demo.py "我是油皮，想找200以内不容易闷痘的防晒"
