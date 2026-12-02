@@ -106,7 +106,25 @@ python offline/evaluate.py --verbose                     # 7 指标评测
 
 依赖三件外部设施：**Neo4j 4.4**（社区版够用，`./bin/neo4j start`）、
 **OpenAI 兼容模型接口**（DashScope / vLLM / LM Studio 均可）、
-**本地 BGE-M3 目录**（首次会自动下载，也可指定已有路径）。
+**本地 BGE-M3 目录**（约 2.1 GB，见下方说明）。
+
+> 📦 **BGE-M3 权重不上传仓库**：2.1 GB 超出 GitHub 单文件 100 MB 限制，已在 `.gitignore`
+> 里排除 `model/`、`*.bin`、`*.pt`、`*.safetensors`。克隆后需自己准备，两种方式任选：
+>
+> ```bash
+> # 方式一：下载到项目内固定位置 model/bge-m3（推荐，克隆完即可直接跑）
+> pip install -U huggingface_hub
+> huggingface-cli download BAAI/bge-m3 --local-dir model/bge-m3
+> ```
+>
+> ```ini
+> # 方式二：复用机器上已有的权重，只改 .env 指向绝对路径，位置不限
+> EMBEDDING_MODEL_PATH=/your/path/to/bge-m3
+> ```
+>
+> 就位校验：该目录下应存在 `config.json`、`pytorch_model.bin`、`tokenizer_config.json`。
+> 若路径不存在，`offline/build_faiss.py` 会在加载模型那一步直接报错；路径留空时
+> sentence-transformers 会尝试从 Hugging Face 拉取 `BAAI/bge-m3` 默认仓库（国内可能很慢）。
 
 > ⚠️ 抽取阶段别用"思考模型"（Qwen3 系列那种把内容写进 `reasoning_content` 的）：
 > `content` 为空会导致 JSON 解析失败，且单条要 200 s。用 gemma / qwen3.8 这类非思考模型，
