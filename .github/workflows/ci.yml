@@ -28,11 +28,13 @@ jobs:
           python - <<'PY'
           import json
           schema = json.load(open("data/schema.json", encoding="utf-8"))
-          assert "nodes" in schema and "relations" in schema, "schema.json 缺少 nodes/relations"
-          labels = {n["label"] for n in schema["nodes"]}
+          assert "labels" in schema and "relationships" in schema, "schema.json 缺少 labels/relationships"
+          labels = {l["name"] for l in schema["labels"]}
           print(f"节点类型 {len(labels)} 个：{sorted(labels)}")
-          rels = {r["type"] for r in schema["relations"]}
+          rels = {(r["type"], r["from"], r["to"]) for r in schema["relationships"]}
           print(f"关系类型 {len(rels)} 条")
+          vocab = schema.get("vocab", {})
+          print(f"白名单 {sum(len(v) for v in vocab.values())} 个词")
           lines = [l for l in open("data/eval_set.jsonl", encoding="utf-8") if l.strip()]
           print(f"评测集 {len(lines)} 条")
           PY
