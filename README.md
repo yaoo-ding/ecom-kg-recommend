@@ -89,7 +89,7 @@ flowchart TD
 ## 快速开始
 
 ```bash
-git clone https://github.com/<你的账号>/ecom-kg-recommend.git
+git clone https://github.com/yaoo-ding/ecom-kg-recommend.git
 cd ecom-kg-recommend && pip install -r requirements.txt
 
 cp .env.example .env      # 填：模型 key / base_url、Neo4j 密码、BGE-M3 路径
