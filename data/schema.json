@@ -1,0 +1,251 @@
+{
+  "version": "1.0",
+  "domain": "ecommerce_product_recommendation",
+  "description": "电商商品推荐知识图谱模式层（Schema）。抽取、校验、Cypher 生成三处共用此文件，保证同一事实源。",
+  "labels": [
+    {
+      "name": "Product",
+      "description": "商品/SKU 实体，推荐的目标对象",
+      "properties": [
+        {
+          "name": "name",
+          "description": "商品标题，展示名；标题会改，不作为唯一键"
+        },
+        {
+          "name": "sku_id",
+          "description": "商品唯一编码（MERGE 唯一键）。电商里 SKU 才是稳定主键，标题随时可改"
+        },
+        {
+          "name": "price",
+          "description": "售价（元），硬过滤字段"
+        },
+        {
+          "name": "stock",
+          "description": "可售库存，硬过滤字段"
+        },
+        {
+          "name": "score",
+          "description": "综合评分（0-5），排序用"
+        },
+        {
+          "name": "is_on_sale",
+          "description": "是否在售，下架商品软删除保留节点"
+        }
+      ]
+    },
+    {
+      "name": "Category",
+      "description": "类目实体，支持类目筛选与类目泛化",
+      "properties": [
+        {
+          "name": "name",
+          "description": "类目名，唯一键，如「防晒」「面霜」"
+        },
+        {
+          "name": "parent",
+          "description": "上级类目名，如「防晒」的上级是「护肤」"
+        }
+      ]
+    },
+    {
+      "name": "Brand",
+      "description": "品牌实体，支持品牌偏好与品牌过滤",
+      "properties": [
+        {
+          "name": "name",
+          "description": "品牌名，唯一键，如「XX美妆」"
+        }
+      ]
+    },
+    {
+      "name": "Attribute",
+      "description": "商品属性实体（质地/成分/包装等静态属性）",
+      "properties": [
+        {
+          "name": "name",
+          "description": "属性名，唯一键，如「不含酒精」「便携装」"
+        }
+      ]
+    },
+    {
+      "name": "Effect",
+      "description": "功效实体，用户需求最集中的匹配维度",
+      "properties": [
+        {
+          "name": "name",
+          "description": "功效名，唯一键，如「不闷痘」「控油」「保湿」"
+        }
+      ]
+    },
+    {
+      "name": "Scene",
+      "description": "使用场景实体，用于场景适配推荐",
+      "properties": [
+        {
+          "name": "name",
+          "description": "场景名，唯一键，如「通勤」「户外」「送礼」"
+        }
+      ]
+    },
+    {
+      "name": "Crowd",
+      "description": "适用人群实体，用于人群适配与禁忌排除",
+      "properties": [
+        {
+          "name": "name",
+          "description": "人群名，唯一键，如「油皮」「敏感肌」「孕妇」"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "type": "BELONGS_TO",
+      "from": "Product",
+      "to": "Category",
+      "description": "商品属于某类目，支撑类目筛选"
+    },
+    {
+      "type": "HAS_BRAND",
+      "from": "Product",
+      "to": "Brand",
+      "description": "商品归属某品牌，支撑品牌过滤"
+    },
+    {
+      "type": "HAS_ATTRIBUTE",
+      "from": "Product",
+      "to": "Attribute",
+      "description": "商品具备某属性，支撑硬性属性过滤（如不含酒精）"
+    },
+    {
+      "type": "HAS_EFFECT",
+      "from": "Product",
+      "to": "Effect",
+      "description": "商品具备某功效，支撑功效匹配"
+    },
+    {
+      "type": "SUITABLE_FOR",
+      "from": "Product",
+      "to": "Crowd",
+      "description": "商品适合某人群，支撑人群适配与禁忌排除"
+    },
+    {
+      "type": "USED_IN",
+      "from": "Product",
+      "to": "Scene",
+      "description": "商品适用于某场景，支撑场景推荐"
+    },
+    {
+      "type": "COMPLEMENT_WITH",
+      "from": "Product",
+      "to": "Product",
+      "description": "互补商品（防晒↔卸妆），支撑搭配推荐"
+    },
+    {
+      "type": "SUBSTITUTE_OF",
+      "from": "Product",
+      "to": "Product",
+      "description": "替代商品（缺货/超预算时替换），支撑兜底推荐"
+    }
+  ],
+  "triples": [
+    {
+      "from": "Product",
+      "rel_type": "BELONGS_TO",
+      "to": "Category"
+    },
+    {
+      "from": "Product",
+      "rel_type": "HAS_BRAND",
+      "to": "Brand"
+    },
+    {
+      "from": "Product",
+      "rel_type": "HAS_ATTRIBUTE",
+      "to": "Attribute"
+    },
+    {
+      "from": "Product",
+      "rel_type": "HAS_EFFECT",
+      "to": "Effect"
+    },
+    {
+      "from": "Product",
+      "rel_type": "SUITABLE_FOR",
+      "to": "Crowd"
+    },
+    {
+      "from": "Product",
+      "rel_type": "USED_IN",
+      "to": "Scene"
+    },
+    {
+      "from": "Product",
+      "rel_type": "COMPLEMENT_WITH",
+      "to": "Product"
+    },
+    {
+      "from": "Product",
+      "rel_type": "SUBSTITUTE_OF",
+      "to": "Product"
+    }
+  ],
+  "vocab": {
+    "Category": [
+      "防晒",
+      "面霜",
+      "洁面",
+      "精华",
+      "口红",
+      "香水",
+      "卸妆",
+      "面膜"
+    ],
+    "Brand": [
+      "澄野",
+      "MOLI",
+      "白鹿纪",
+      "栖光",
+      "NorthLab"
+    ],
+    "Attribute": [
+      "不含酒精",
+      "无香精",
+      "防水防汗",
+      "便携装",
+      "大容量",
+      "可湿敷",
+      "清爽质地",
+      "滋润质地"
+    ],
+    "Effect": [
+      "不闷痘",
+      "控油",
+      "保湿",
+      "美白提亮",
+      "抗老紧致",
+      "防晒黑",
+      "温和不刺激",
+      "显白",
+      "持久不脱妆"
+    ],
+    "Scene": [
+      "通勤",
+      "户外",
+      "约会",
+      "送礼",
+      "学生日常",
+      "熬夜后",
+      "运动"
+    ],
+    "Crowd": [
+      "油皮",
+      "干皮",
+      "混油皮",
+      "敏感肌",
+      "孕妇",
+      "学生党",
+      "熟龄肌"
+    ]
+  }
+}

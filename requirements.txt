@@ -1,0 +1,29 @@
+# ---------- 数据库 ----------
+# 与 Neo4j 4.4 服务端版本对齐，别装 5.x 驱动
+neo4j==4.4.11
+
+# ---------- 向量检索 ----------
+faiss-cpu>=1.7.4
+sentence-transformers>=3.0.0
+numpy>=1.24.0
+# pyarrow 只有用 parquet 时需要；缺了会自动回落 CSV
+pyarrow>=15.0.0
+
+# ---------- 模型与编排 ----------
+openai>=1.40.0
+langchain-openai>=0.2.0
+langchain-core>=0.3.0
+langgraph>=0.2.0
+python-dotenv>=1.0.0
+
+# ---------- 数据处理 ----------
+pandas>=2.0.0
+
+# ---------- 服务 ----------
+# ---------- 演示界面 ----------
+streamlit>=1.30.0
+
+# ---------- 服务 ----------
+fastapi>=0.110.0
+uvicorn>=0.30.0
+pydantic>=2.6.0

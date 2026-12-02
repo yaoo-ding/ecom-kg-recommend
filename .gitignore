@@ -1,0 +1,15 @@
+# 密钥与本地配置：只提交 .env.example
+.env
+*.log
+
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# 本地生成物（可重建，按需决定是否纳入版本库）
+data/faiss_index/
+data/raw/product_base.parquet
