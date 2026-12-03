@@ -1,29 +1,25 @@
 """
-商品主数据访问层：MySQL 优先，SQLite 兜底。
+商品主数据访问层：只连 MySQL。
 
 为什么要有这一层（而不是让脚本各自去连库）：
 1. 价格/库存是"权威事实"，全项目只能有一个读写入口，否则口径一定漂；
-2. MySQL 和 SQLite 的占位符、自增语法、批量导入方式都不同，
-   把差异收敛在这里，上层脚本不用关心当前跑在哪种库上；
-3. 没装 MySQL 的机器（比如现在这台）用 SQLite 跑通全流程，
-   装了 MySQL 只改 .env，代码零改动 —— 这是能"真上线"和"能演示"的平衡点。
+2. 批量导入、批量 upsert、批量 IN 查询这些写法收敛在这里，上层脚本不碰 SQL；
+3. 连不上就抛错，不做静默降级 —— 主数据缺失时返回的商品价格是错的，
+   这种错误必须让调用方看见，而不是悄悄换一个本地文件继续跑。
 
-表结构（两边一致）：
+表结构：
     product(sku_id PK, title, price, stock, score, category, brand, is_on_sale, updated_at)
 索引：(category, price)、(is_on_sale, price) —— 支撑"类目 + 预算"这类最高频的过滤。
 """
-import json
 import logging
 import os
-import sqlite3
 import time
 
 import config
 
 log = logging.getLogger(__name__)
 
-# MySQL 的占位符是 %s，SQLite 是 ?，写 SQL 时统一用 ? 再替换
-_MYSQL_SCHEMA = """
+_SCHEMA = """
 CREATE TABLE IF NOT EXISTS product (
   sku_id      VARCHAR(32)  NOT NULL PRIMARY KEY,
   title       VARCHAR(255) NOT NULL,
@@ -39,56 +35,39 @@ CREATE TABLE IF NOT EXISTS product (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 """
 
-_SQLITE_SCHEMA = """
-CREATE TABLE IF NOT EXISTS product (
-  sku_id      TEXT NOT NULL PRIMARY KEY,
-  title       TEXT NOT NULL,
-  price       REAL NOT NULL,
-  stock       INTEGER NOT NULL DEFAULT 0,
-  score       REAL NOT NULL DEFAULT 0,
-  category    TEXT,
-  brand       TEXT,
-  is_on_sale  INTEGER NOT NULL DEFAULT 1,
-  updated_at  TEXT
-)
-"""
-
-_SQLITE_INDEXES = [
-    "CREATE INDEX IF NOT EXISTS idx_cat_price ON product(category, price)",
-    "CREATE INDEX IF NOT EXISTS idx_onsale_price ON product(is_on_sale, price)",
-]
+_COLUMNS = ["sku_id", "title", "price", "stock", "score", "category", "brand", "is_on_sale"]
 
 
 class ProductStore:
-    """商品主数据仓库。dialect = 'mysql' 或 'sqlite'。"""
+    """商品主数据仓库（MySQL）。连不上直接抛 RuntimeError，不降级。"""
 
-    def __init__(self, prefer_mysql: bool = True):
-        self.dialect = "sqlite"
-        self._conn = None
-        if prefer_mysql:
-            try:
-                self._conn = self._connect_mysql()
-                self.dialect = "mysql"
-            except Exception as exc:  # 没装 MySQL / 没起服务 / 密码错，都走兜底
-                log.warning("MySQL 不可用（%s），降级到 SQLite: %s", type(exc).__name__, config.SQLITE_PATH)
-        if self._conn is None:
-            self._conn = self._connect_sqlite()
+    dialect = "mysql"
+
+    def __init__(self):
+        self._conn = self._connect()
 
     # ---------------- 连接 ----------------
-    def _connect_mysql(self):
+    def _connect(self):
         import pymysql
 
-        conn = pymysql.connect(
-            host=config.MYSQL_HOST, port=config.MYSQL_PORT,
-            user=config.MYSQL_USER, password=config.MYSQL_PASSWORD,
-            database=config.MYSQL_DB, charset="utf8mb4",
-            autocommit=False,
-            # LOAD DATA LOCAL INFILE 需要客户端显式开启，服务端也要开（见下）
-            local_infile=True,
-        )
+        try:
+            conn = pymysql.connect(
+                host=config.MYSQL_HOST, port=config.MYSQL_PORT,
+                user=config.MYSQL_USER, password=config.MYSQL_PASSWORD,
+                database=config.MYSQL_DB, charset="utf8mb4",
+                autocommit=False,
+                # LOAD DATA LOCAL INFILE 需要客户端显式开启，服务端也要开（见下）
+                local_infile=True,
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                f"连不上 MySQL（{config.MYSQL_USER}@{config.MYSQL_HOST}:{config.MYSQL_PORT}/{config.MYSQL_DB}）：{exc}。"
+                " 检查服务是否启动、.env 里的 MYSQL_* 是否正确、库是否已创建。"
+            ) from exc
+
         with conn.cursor() as cur:
-            cur.execute(_MYSQL_SCHEMA)
-            # 服务端 local_infile 默认 OFF；有 SUPER 权限就顺手打开，没有也不影响用 upsert 路径
+            cur.execute(_SCHEMA)
+            # 服务端 local_infile 默认 OFF；有权限就顺手打开，没有则导入回退逐批 INSERT
             try:
                 cur.execute("SET GLOBAL local_infile = 1")
             except Exception as exc:
@@ -96,105 +75,61 @@ class ProductStore:
         conn.commit()
         return conn
 
-    def _connect_sqlite(self):
-        os.makedirs(os.path.dirname(config.SQLITE_PATH), exist_ok=True)
-        conn = sqlite3.connect(config.SQLITE_PATH, check_same_thread=False)
-        # WAL：读写不互相阻塞，单机并发读的关键一条
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA cache_size=-64000")  # 64MB 页缓存
-        conn.executescript(_SQLITE_SCHEMA)
-        for stmt in _SQLITE_INDEXES:
-            conn.execute(stmt)
-        conn.commit()
-        return conn
-
-    def _sql(self, sql: str) -> str:
-        """把统一的 ? 占位符换成当前方言的写法。"""
-        return sql.replace("?", "%s") if self.dialect == "mysql" else sql
-
     # ---------------- 写入 ----------------
-    def upsert_many(self, rows: list, batch: int = 2000) -> int:
+    def upsert_many(self, rows: list) -> int:
         """
         批量写入/更新商品。rows 是 dict 列表，字段见 _COLUMNS。
-        用 ON DUPLICATE KEY / INSERT OR REPLACE 保证幂等：同一批数据重复导入不会翻倍。
+        ON DUPLICATE KEY UPDATE 保证幂等：同一批数据重复导入不会翻倍。
         """
         if not rows:
             return 0
-        cols = ["sku_id", "title", "price", "stock", "score", "category", "brand", "is_on_sale"]
-        if self.dialect == "mysql":
-            ph = "(%s)" % ", ".join(["%s"] * len(cols))
-            head = (f"INSERT INTO product ({','.join(cols)}) VALUES " + ",".join([ph] * len(rows)))
-            tail = (" ON DUPLICATE KEY UPDATE title=VALUES(title), price=VALUES(price),"
-                    " stock=VALUES(stock), score=VALUES(score), category=VALUES(category),"
-                    " brand=VALUES(brand), is_on_sale=VALUES(is_on_sale)")
-            params = [tuple(r.get(c) for c in cols) for r in rows]
-            with self._conn.cursor() as cur:
-                cur.execute(head + tail, [v for t in params for v in t])
-            self._conn.commit()
-            return len(rows)
-
-        # SQLite：分批 executemany，避免一条 SQL 里塞太多占位符（变量上限）
-        sql = ("INSERT INTO product (sku_id,title,price,stock,score,category,brand,is_on_sale)"
-               " VALUES (?,?,?,?,?,?,?,?)"
-               " ON CONFLICT(sku_id) DO UPDATE SET title=excluded.title, price=excluded.price,"
-               " stock=excluded.stock, score=excluded.score, category=excluded.category,"
-               " brand=excluded.brand, is_on_sale=excluded.is_on_sale")
-        total = 0
-        for i in range(0, len(rows), batch):
-            chunk = [tuple(r.get(c) for c in cols) for r in rows[i:i + batch]]
-            self._conn.executemany(sql, chunk)
-            self._conn.commit()
-            total += len(chunk)
-        return total
+        ph = "(%s)" % ", ".join(["%s"] * len(_COLUMNS))
+        head = f"INSERT INTO product ({','.join(_COLUMNS)}) VALUES " + ",".join([ph] * len(rows))
+        tail = (" ON DUPLICATE KEY UPDATE title=VALUES(title), price=VALUES(price),"
+                " stock=VALUES(stock), score=VALUES(score), category=VALUES(category),"
+                " brand=VALUES(brand), is_on_sale=VALUES(is_on_sale)")
+        params = [tuple(r.get(c) for c in _COLUMNS) for r in rows]
+        with self._conn.cursor() as cur:
+            cur.execute(head + tail, [v for t in params for v in t])
+        self._conn.commit()
+        return len(rows)
 
     def import_csv(self, csv_path: str) -> int:
         """
-        从 CSV 批量导入。
-        MySQL 走 LOAD DATA LOCAL INFILE（1 万行秒级，比逐行 INSERT 快两个数量级）；
-        SQLite 走 pandas + executemany。
+        从 CSV 批量导入，走 LOAD DATA LOCAL INFILE（1 万行秒级，比逐行 INSERT 快两个数量级）。
         """
-        if self.dialect == "mysql":
-            sql = ("LOAD DATA LOCAL INFILE %s INTO TABLE product "
-                   "FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' "
-                   "LINES TERMINATED BY '\\n' IGNORE 1 LINES "
-                   "(sku_id,title,price,stock,score,category,brand,is_on_sale)")
-            with self._conn.cursor() as cur:
-                cur.execute("SET foreign_key_checks=0")
-                cur.execute(sql, (os.path.abspath(csv_path),))
-            self._conn.commit()
-            return self.count()
-
-        import pandas as pd
-
-        df = pd.read_csv(csv_path)
-        rows = df.to_dict("records")
-        return self.upsert_many(rows)
+        sql = ("LOAD DATA LOCAL INFILE %s INTO TABLE product "
+               "FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' "
+               "LINES TERMINATED BY '\\n' IGNORE 1 LINES "
+               "(sku_id,title,price,stock,score,category,brand,is_on_sale)")
+        with self._conn.cursor() as cur:
+            cur.execute("SET foreign_key_checks=0")
+            cur.execute(sql, (os.path.abspath(csv_path),))
+        self._conn.commit()
+        return self.count()
 
     # ---------------- 读 ----------------
     def get(self, sku_id: str):
-        cur = self._conn.cursor()
-        cur.execute(self._sql("SELECT sku_id,title,price,stock,score,category,brand,is_on_sale"
-                              " FROM product WHERE sku_id=?"), (sku_id,))
-        row = cur.fetchone()
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT %s FROM product WHERE sku_id=%%s" % ",".join(_COLUMNS), (sku_id,))
+            row = cur.fetchone()
         return self._to_dict(row) if row else None
 
     def get_many(self, sku_ids: list) -> dict:
-        """按一批 SKU 取详情，返回 {sku_id: dict}。排序阶段用它批量回填价格库存。"""
+        """按一批 SKU 取详情，返回 {sku_id: dict}。展示前用它批量回填价格库存。"""
         if not sku_ids:
             return {}
         out = {}
-        # 分批 IN，避免 SQL 过长（SQLite 变量上限 999，MySQL 也有上限）
+        # 分批 IN，避免单条 SQL 过长
         for i in range(0, len(sku_ids), 500):
             chunk = sku_ids[i:i + 500]
-            marks = ",".join(["?"] * len(chunk))
-            cur = self._conn.cursor()
-            cur.execute(self._sql(
-                "SELECT sku_id,title,price,stock,score,category,brand,is_on_sale"
-                f" FROM product WHERE sku_id IN ({marks})"), tuple(chunk))
-            for row in cur.fetchall():
-                d = self._to_dict(row)
-                out[d["sku_id"]] = d
+            marks = ",".join(["%s"] * len(chunk))
+            with self._conn.cursor() as cur:
+                cur.execute("SELECT %s FROM product WHERE sku_id IN (%s)"
+                            % (",".join(_COLUMNS), marks), tuple(chunk))
+                for row in cur.fetchall():
+                    d = self._to_dict(row)
+                    out[d["sku_id"]] = d
         return out
 
     def query(self, category: str = None, brand: str = None, price_max: float = None,
@@ -207,41 +142,39 @@ class ProductStore:
         if on_sale_only:
             where.append("is_on_sale=1")
         if category:
-            where.append("category=?")
+            where.append("category=%s")
             params.append(category)
         if brand:
-            where.append("brand=?")
+            where.append("brand=%s")
             params.append(brand)
         if price_max is not None:
-            where.append("price<=?")
+            where.append("price<=%s")
             params.append(price_max)
-        sql = "SELECT sku_id,title,price,stock,score,category,brand,is_on_sale FROM product"
+        sql = "SELECT %s FROM product" % ",".join(_COLUMNS)
         if where:
             sql += " WHERE " + " AND ".join(where)
         # 按评分降序取候选，真正的排序在 ranker 里做
-        sql += " ORDER BY score DESC LIMIT ?"
+        sql += " ORDER BY score DESC LIMIT %s"
         params.append(limit)
-        cur = self._conn.cursor()
-        cur.execute(self._sql(sql), tuple(params))
-        return [self._to_dict(r) for r in cur.fetchall()]
+        with self._conn.cursor() as cur:
+            cur.execute(sql, tuple(params))
+            return [self._to_dict(r) for r in cur.fetchall()]
 
     def count(self) -> int:
-        cur = self._conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM product")
-        return int(cur.fetchone()[0])
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM product")
+            return int(cur.fetchone()[0])
 
     def top_by_score(self, limit: int = 200) -> list:
         """热门召回的兜底数据源：全站评分最高的在售商品。"""
-        cur = self._conn.cursor()
-        cur.execute(self._sql(
-            "SELECT sku_id,title,price,stock,score,category,brand,is_on_sale"
-            " FROM product WHERE is_on_sale=1 ORDER BY score DESC LIMIT ?"), (limit,))
-        return [self._to_dict(r) for r in cur.fetchall()]
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT %s FROM product WHERE is_on_sale=1 ORDER BY score DESC LIMIT %%s"
+                        % ",".join(_COLUMNS), (limit,))
+            return [self._to_dict(r) for r in cur.fetchall()]
 
     @staticmethod
     def _to_dict(row) -> dict:
-        keys = ["sku_id", "title", "price", "stock", "score", "category", "brand", "is_on_sale"]
-        d = dict(zip(keys, row))
+        d = dict(zip(_COLUMNS, row))
         d["name"] = d.pop("title")          # 上层统一用 name，避免两个叫法混用
         d["price"] = float(d["price"])
         d["score"] = float(d["score"])
@@ -257,7 +190,7 @@ class ProductStore:
 
 
 if __name__ == "__main__":
-    # 自检：打印当前方言、商品数、一条样例
+    # 自检：打印商品数、一条样例、耗时
     logging.basicConfig(level=logging.INFO)
     t0 = time.time()
     store = ProductStore()

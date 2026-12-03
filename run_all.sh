@@ -8,7 +8,7 @@ echo "① 造数 + 清洗（默认 1 万条；换真实数据时改 data_clean.p
 $PY offline/gen_dataset.py --n 10000 --seed 42
 $PY offline/data_clean.py
 
-echo "② 商品主数据入 MySQL（连不上会自动落 SQLite，不中断）"
+echo "② 商品主数据入 MySQL（连不上会直接报错并提示，不做静默降级）"
 $PY - <<'PY'
 from utils.sql_store import ProductStore
 s = ProductStore()

@@ -485,7 +485,7 @@ class EcomKGRecommendPipeline:
         else:
             source = "graph_kg"
 
-        # 主数据对齐：价格/库存回源到 MySQL（或降级后的 SQLite），并剔除下架/缺货
+        # 主数据对齐：价格/库存回源到 MySQL，并剔除下架/缺货
         ranked, dropped = enrich_from_store(list(result.get("ranked", [])))
 
         out = {

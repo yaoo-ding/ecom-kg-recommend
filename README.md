@@ -64,8 +64,8 @@
    而不是"让模型排一下"。每条推荐都能报出分数构成。
 4. **查不到也不骗人**：图查空自动走向量兜底，结果显式标 `vector_fallback`，
    前端提示"条件未完全满足"，绝不伪装成精确命中。
-5. **四个存储各管一件事，且每个都能降级**：MySQL 管事实、Neo4j 管关系、Redis 管重复、FAISS 管语义。
-   MySQL 没起自动落 SQLite，Redis 没起自动落进程内 LRU —— 演示不会因为少起一个服务就白屏。
+5. **四个存储各管一件事，依赖等级分清**：MySQL 管事实、Neo4j 管关系、Redis 管重复、FAISS 管语义。
+   MySQL 连不上直接报错（价格是钱，不静默降级），Redis 连不上自动落进程内 LRU（缓存丢了不影响正确性）。
 
 ---
 
@@ -182,8 +182,8 @@ mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS ecom_kg DEFAULT CHARSET utf8mb
 docker run -d --name redis-ecom -p 6379:6379 redis:7-alpine
 ```
 
-**连不上也不影响跑**：MySQL 缺失自动降级 SQLite（`data/raw/product.db`），
-Redis 缺失自动降级进程内 TTL-LRU。降级状态可以在返回值的 `debug.store` 与 `CACHE.backend` 里看到。
+**MySQL 是硬依赖**：连不上直接抛错并提示检查服务 / `.env` / 建库，不做静默降级 ——
+价格错了比查不出来更糟。**Redis 是软依赖**：连不上自动降级进程内 TTL-LRU，可以在 `CACHE.backend` 里看到。
 
 > 📦 **BGE-M3 权重不上传仓库**：2.1 GB 超出 GitHub 单文件 100 MB 限制，已在 `.gitignore`
 > 里排除 `model/`、`*.bin`、`*.pt`、`*.safetensors`。克隆后需自己准备，两种方式任选：
@@ -219,13 +219,13 @@ ecom_kg_recommend
 ├── demo.py                  # 命令行试跑（-v 看槽位/链接/Cypher）
 ├── run_all.sh               # 离线一键构建（造数→清洗→MySQL→入图→双索引）
 ├── data/
-│   ├── raw/                 # 商品 CSV / parquet / 文案 jsonl / SQLite 兜底库
+│   ├── raw/                 # 商品 CSV / parquet / 文案 jsonl
 │   ├── extract/             # 三元组产物（与 LLM 抽取同格式）
 │   ├── faiss_index/         # entity_*.index / product.index
 │   ├── schema.json          # 7 节点 + 8 关系 + 词表白名单
 │   └── eval_set.jsonl       # 12 条评测集
 ├── utils/                   # 能力层：LLM / SQL / 缓存 / 向量 / Neo4j
-│   ├── sql_store.py         # MySQL·SQLite 双方言商品仓库
+│   ├── sql_store.py         # MySQL 商品仓库（唯一读写入口）
 │   └── cache.py             # Redis + 内存兜底缓存
 ├── offline/                 # 造数 → 清洗 → 抽取 → 批量入图 → 建索引 → 评测
 ├── online/                  # LangGraph 十节点 + 排序器 + FastAPI

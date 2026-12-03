@@ -71,8 +71,6 @@ MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
 MYSQL_USER = os.getenv("MYSQL_USER", "root")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
 MYSQL_DB = os.getenv("MYSQL_DB", "ecom_kg")
-# 没装 MySQL 时自动降级到同目录 SQLite，保证项目在任何机器上都能跑
-SQLITE_PATH = os.path.join(DATA_DIR, "raw", "product.db")
 
 # ---------------- Redis：查询结果缓存 ----------------
 REDIS_HOST = os.getenv("REDIS_HOST", "127.0.0.1")

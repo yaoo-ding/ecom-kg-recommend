@@ -64,9 +64,9 @@
 `online/query_pipeline.py::enrich_from_store()` 在排序后用 MySQL 覆盖价格库存，
 并把下架/零库存的商品剔除（剔除数量记在 `debug.dropped_offline`，便于排查）。
 
-**降级策略**（演示不会因为服务没起就崩）：
+**失败策略**（依赖等级不一样，处理方式也不一样）：
 
-- MySQL 连不上 → 自动切 SQLite（`data/raw/product.db`），同一套 SQL 双方言；
+- MySQL 连不上 → **直接报错**（`RuntimeError` 带连接参数提示）。主数据缺失时价格就是错的，这种错必须让它显形；
 - Redis 连不上 → 自动切进程内 TTL-LRU，接口签名不变，只是多实例时命中率下降。
 
 ---
@@ -197,7 +197,7 @@ ecom_kg_recommend/
 ├── config.py                  # 全部可调参数（模型、Neo4j、MySQL、Redis、阈值）
 ├── data/
 │   ├── schema.json            # 图谱 Schema，唯一事实源
-│   ├── raw/                   # 商品 CSV / parquet / 文案 jsonl / SQLite 兜底库
+│   ├── raw/                   # 商品 CSV / parquet / 文案 jsonl
 │   ├── extract/               # 抽取产物（三元组 jsonl）
 │   └── faiss_index/           # 商品索引 + 7 类实体索引
 ├── offline/
@@ -212,7 +212,7 @@ ecom_kg_recommend/
 │   ├── ranker.py              # 规则排序 + 理由模板
 │   └── service.py             # FastAPI
 ├── utils/
-│   ├── sql_store.py           # MySQL / SQLite 双方言商品仓库
+│   ├── sql_store.py           # MySQL 商品仓库（唯一读写入口）
 │   ├── cache.py               # Redis + 内存兜底缓存
 │   ├── faiss_store.py         # 索引加载与实体链接
 │   ├── neo4j_client.py        # 图数据库客户端
