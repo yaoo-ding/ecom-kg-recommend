@@ -224,8 +224,9 @@ ecom_kg_recommend
 │   ├── faiss_index/         # entity_*.index / product.index
 │   ├── schema.json          # 7 节点 + 8 关系 + 词表白名单
 │   └── eval_set.jsonl       # 12 条评测集
-├── utils/                   # 能力层：LLM / SQL / 缓存 / 向量 / Neo4j
-│   ├── sql_store.py         # MySQL 商品仓库（唯一读写入口）
+├── utils/                   # 能力层（阶段在外、能力在内）
+│   ├── storage/             # 存储：sql_store（MySQL）· neo4j_client · faiss_store · data_io
+│   ├── llm/                 # 模型：llm（客户端）· llm_extractor（抽取/提示词）· embedding
 │   └── cache.py             # Redis + 内存兜底缓存
 ├── offline/                 # 造数 → 清洗 → 抽取 → 批量入图 → 建索引 → 评测
 ├── online/                  # LangGraph 十节点 + 排序器 + FastAPI

@@ -20,9 +20,9 @@ _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)
 import json
 
 import config
-from utils.data_io import load_product_base
-from utils.faiss_store import build_doc_index, build_entity_indexes
-from utils.neo4j_client import neo4j_client
+from utils.storage.data_io import load_product_base
+from utils.storage.faiss_store import build_doc_index, build_entity_indexes
+from utils.storage.neo4j_client import neo4j_client
 
 
 def build_entities():

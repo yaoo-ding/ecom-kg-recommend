@@ -21,13 +21,13 @@ from typing import Any, Dict, List, TypedDict
 import config
 from online.ranker import rank_items, template_reasons
 from utils.cache import CACHE, make_query_key
-from utils.faiss_store import doc_index, entity_linker
-from utils.llm import chat
-from utils.llm_extractor import (
+from utils.storage.faiss_store import doc_index, entity_linker
+from utils.llm.llm import chat
+from utils.llm.llm_extractor import (
     classify_intent, extract_slots, generate_answer, generate_cypher,
 )
-from utils.neo4j_client import neo4j_client
-from utils.sql_store import ProductStore
+from utils.storage.neo4j_client import neo4j_client
+from utils.storage.sql_store import ProductStore
 
 # 商品主数据（价格/库存/上架状态）以 MySQL 为准；图里那份只是建图时的快照。
 # 懒加载：模块被 import 时不去连库，避免离线脚本/评测被一个连不上的数据库拖住。

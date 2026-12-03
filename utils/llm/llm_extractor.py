@@ -17,7 +17,7 @@ import json
 import re
 
 import config
-from utils.llm import chat, parse_json
+from utils.llm.llm import chat, parse_json
 
 # ======================================================================
 # 一、同义词 / 口语归一表（人工领域知识，比调 prompt 更可靠）

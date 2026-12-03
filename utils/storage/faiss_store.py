@@ -20,7 +20,7 @@ import pickle
 import faiss
 
 import config
-from utils.embedding import embed
+from utils.llm.embedding import embed
 
 LABELS = config.ENTITY_TYPES
 

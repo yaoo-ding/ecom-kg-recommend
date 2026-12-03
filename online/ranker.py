@@ -18,7 +18,7 @@
 批量回查：一条 Cypher 把 30 条候选的关系集合全拉回来，避免 N+1。
 """
 import config
-from utils.neo4j_client import neo4j_client
+from utils.storage.neo4j_client import neo4j_client
 
 # 槽位字段 -> 证据字段（判"命中"时用：用户在 effect 槽说了"不闷痘"，就看商品的 effects 里有没有）
 SLOT_TO_FIELD = {

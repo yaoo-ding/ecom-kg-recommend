@@ -192,6 +192,17 @@ START → n_intent ─┬─ recommend → n_slot → n_link → n_gen ⇄ n_che
 
 ## 10. 目录结构
 
+分组规则一句话：**阶段在外、能力在内**。
+
+- 第一层按"阶段"分（`offline/` 批处理、`online/` 在线服务），因为这两者是不同的部署单元、
+  不同的失败模式：离线跑挂了不影响线上，线上要 200 ms 级响应而离线可以跑十分钟；
+- 第二层按"能力"分（`utils/storage` 碰数据源、`utils/llm` 碰模型、`cache` 碰重复流量），
+  同一份能力被两侧复用，抽出来才不会出现"离线和在线各写一份连库代码"；
+- 依赖永远单向：`offline/online → utils`，`utils` 不反向依赖任何阶段代码。
+
+什么时候该改成按业务域分组（`modules/product_kg/`、`modules/after_sale/`）？
+等出现第二个互不相干的业务流程时。一个业务域都没有，先按域拆就是提前抽象。
+
 ```
 ecom_kg_recommend/
 ├── config.py                  # 全部可调参数（模型、Neo4j、MySQL、Redis、阈值）
@@ -211,12 +222,17 @@ ecom_kg_recommend/
 │   ├── query_pipeline.py      # LangGraph 十节点 + 缓存 + MySQL 对齐
 │   ├── ranker.py              # 规则排序 + 理由模板
 │   └── service.py             # FastAPI
-├── utils/
-│   ├── sql_store.py           # MySQL 商品仓库（唯一读写入口）
-│   ├── cache.py               # Redis + 内存兜底缓存
-│   ├── faiss_store.py         # 索引加载与实体链接
-│   ├── neo4j_client.py        # 图数据库客户端
-│   └── llm_extractor.py       # 意图/槽位/Cypher/理由
+├── utils/                     # 能力层：阶段在外、能力在内
+│   ├── storage/               # 只碰数据源，不碰业务
+│   │   ├── sql_store.py       # MySQL 商品仓库（唯一读写入口）
+│   │   ├── neo4j_client.py    # 图数据库客户端
+│   │   ├── faiss_store.py     # 索引加载与实体链接
+│   │   └── data_io.py         # parquet/jsonl 读写
+│   ├── llm/                   # 只碰模型，不碰存储
+│   │   ├── llm.py             # OpenAI 兼容客户端 + JSON 解析
+│   │   ├── llm_extractor.py   # 意图/槽位/Cypher/理由 prompt
+│   │   └── embedding.py       # BGE-M3 向量化
+│   └── cache.py               # Redis + 内存兜底缓存
 ├── bench/cache_bench.py       # 冷热对比压测
 ├── ui/app.py                  # Streamlit 界面
 └── docs/                      # 架构图与说明

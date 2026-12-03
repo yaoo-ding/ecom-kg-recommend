@@ -23,7 +23,7 @@ from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config
-from utils.neo4j_client import neo4j_client
+from utils.storage.neo4j_client import neo4j_client
 
 BATCH = config.NEO4J_BATCH_SIZE
 

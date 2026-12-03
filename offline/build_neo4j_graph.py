@@ -29,8 +29,8 @@ import json
 import os
 
 import config
-from utils.data_io import load_product_base
-from utils.neo4j_client import neo4j_client
+from utils.storage.data_io import load_product_base
+from utils.storage.neo4j_client import neo4j_client
 
 # 只允许这些字段落到 Product 节点上（白名单，防止抽取结果把脏字段带进图）
 PRODUCT_PROPS = ["name", "sku_id", "price", "stock", "score", "is_on_sale"]

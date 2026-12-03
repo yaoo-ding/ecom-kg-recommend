@@ -28,7 +28,7 @@ import os
 import pandas as pd
 
 import config
-from utils.data_io import save_product_base
+from utils.storage.data_io import save_product_base
 
 # 24 条种子商品：sku, 名称, 品牌, 类目, 价格, 库存, 评分, 功效, 人群, 场景, 属性
 PRODUCTS = [

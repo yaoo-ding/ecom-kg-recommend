@@ -33,8 +33,8 @@ import sys
 from collections import Counter
 
 import config
-from utils.llm import chat, parse_json
-from utils.llm_extractor import build_extract_prompt, normalize_entity_name
+from utils.llm.llm import chat, parse_json
+from utils.llm.llm_extractor import build_extract_prompt, normalize_entity_name
 
 
 # ---------------- ① 批量抽取 ----------------
