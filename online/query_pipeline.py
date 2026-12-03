@@ -20,12 +20,61 @@ from typing import Any, Dict, List, TypedDict
 
 import config
 from online.ranker import rank_items, template_reasons
+from utils.cache import CACHE, make_query_key
 from utils.faiss_store import doc_index, entity_linker
 from utils.llm import chat
 from utils.llm_extractor import (
     classify_intent, extract_slots, generate_answer, generate_cypher,
 )
 from utils.neo4j_client import neo4j_client
+from utils.sql_store import ProductStore
+
+# 商品主数据（价格/库存/上架状态）以 MySQL 为准；图里那份只是建图时的快照。
+# 懒加载：模块被 import 时不去连库，避免离线脚本/评测被一个连不上的数据库拖住。
+_STORE = None
+
+
+def get_store() -> ProductStore:
+    global _STORE
+    if _STORE is None:
+        _STORE = ProductStore()
+    return _STORE
+
+
+def enrich_from_store(items: list) -> tuple:
+    """
+    用主数据覆盖图里带出来的价格/库存，并剔除下架或零库存的商品。
+
+    为什么要这一步：图谱擅长"关系"，不擅长"高频变动的数值"。
+    价格调一次、库存卖一件都要写回图，成本和一致性都不划算；
+    所以图只存 sku_id 和关系，价格库存回源到 MySQL。
+
+    返回: (保留下来的 items, 被剔除的 sku 列表)
+    """
+    if not items:
+        return [], []
+    sku_ids = [it["sku_id"] for it in items]
+    rows = get_store().get_many(sku_ids)
+
+    kept, dropped = [], []
+    for it in items:
+        row = rows.get(it["sku_id"])
+        if not row:
+            # 主数据里查不到：可能是建图后被删的商品，直接不推
+            dropped.append(it["sku_id"])
+            continue
+        it["price"] = row.get("price", it.get("price"))
+        it["stock"] = row.get("stock", it.get("stock"))
+        it["name"] = row.get("name") or it.get("name")
+        if row.get("is_on_sale") is False or (row.get("stock") or 0) <= 0:
+            dropped.append(it["sku_id"])
+            continue
+        kept.append(it)
+
+    # 全被剔除时不能让用户看到空列表，宁可保留原结果并标记，便于排查
+    if not kept:
+        return items, dropped
+    return kept, dropped
 
 
 # ======================================================================
@@ -405,6 +454,15 @@ class EcomKGRecommendPipeline:
               "cypher" / "cypher_retry" / "candidate_count" / "fallback_used" / "debug"
             }
         """
+        # ---------------- 缓存层（Cache-Aside） ----------------
+        # 一次请求要 7 次模型调用（6 秒级），但线上大量查询是重复的。
+        # 命中直接返回，0 次模型调用；未命中算完再回填，TTL 由 config.CACHE_TTL 控制。
+        cache_key = make_query_key(user_query)
+        cached = CACHE.get(cache_key)
+        if cached is not None:
+            cached["_cache"] = "hit"
+            return cached
+
         # 显式重置所有中间字段：checkpointer 会把同 thread_id 的旧状态合并进来，
         # 不清空的话上一轮的 ranked / cypher 可能残留，导致本轮串数据。
         # 这是 LangGraph 多轮场景最常见的坑，别指望"没赋值就是空"。
@@ -427,7 +485,10 @@ class EcomKGRecommendPipeline:
         else:
             source = "graph_kg"
 
-        return {
+        # 主数据对齐：价格/库存回源到 MySQL（或降级后的 SQLite），并剔除下架/缺货
+        ranked, dropped = enrich_from_store(list(result.get("ranked", [])))
+
+        out = {
             "source": source,                     # graph_kg / vector_fallback / direct
             "code": 200,
             "query": user_query,
@@ -450,9 +511,15 @@ class EcomKGRecommendPipeline:
                     "effects": (p.get("evidence") or {}).get("effects", []),
                     "crowds": (p.get("evidence") or {}).get("crowds", []),
                 } if p.get("evidence") else {},
-            } for p in result.get("ranked", [])],
-            "debug": result.get("debug", {}),
+            } for p in ranked],
+            "debug": {**result.get("debug", {}), "store": get_store().dialect,
+                      "dropped_offline": len(dropped)},
         }
+
+        # 回填缓存（只缓存成功结果；异常路径上游已经抛出去了）
+        CACHE.set(cache_key, out)
+        out["_cache"] = "miss"
+        return out
 
 
 if __name__ == "__main__":

@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1170" viewBox="0 0 1920 1170">
+<defs>
+<marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+<path d="M0,0 L9,4.5 L0,9 z" fill="#4a5568"/>
+</marker>
+<style>text{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}</style>
+</defs>
+<rect width="1920" height="1170" fill="#f7f9fb"/>
+<rect x="30" y="24" width="1860" height="66" rx="4" fill="#7b6ab3"/>
+<text x="960.0" y="68" text-anchor="middle" font-size="34" font-weight="bold" fill="#ffffff">电商知识图谱 · 可解释口语推荐系统 架构图</text>
+<text x="48" y="112" text-anchor="start" font-size="15" fill="#5f6b7a">用户一句话（油皮 / 200 以内 / 不闷痘 / 防晒）→ 知识图谱多条件过滤 → MySQL 校准价格库存 → 可解释商品推荐</text>
+<rect x="30" y="140" width="220" height="990" rx="8" fill="#d9ead3" stroke="#93c47d" stroke-width="2"/>
+<text x="140.0" y="174" text-anchor="middle" font-size="19" font-weight="bold" fill="#333333">① 数据准备与清洗</text>
+<rect x="46" y="200" width="188" height="76" rx="6" fill="#ffffff" stroke="#93c47d" stroke-width="2"/>
+<text x="140.0" y="232.86" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">1 万条种子商品</text>
+<text x="140.0" y="252.86" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">gen_dataset.py 合成数据</text>
+<line x1="140.0" y1="276" x2="140.0" y2="314" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="46" y="314" width="188" height="76" rx="6" fill="#ffffff" stroke="#93c47d" stroke-width="2"/>
+<text x="140.0" y="347.04" text-anchor="middle" font-size="14" font-weight="normal" fill="#20180f">clean_df()</text>
+<text x="140.0" y="367.04" text-anchor="middle" font-size="14" font-weight="normal" fill="#20180f">去重 · 过滤 · 白名单</text>
+<line x1="140.0" y1="390" x2="140.0" y2="428" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="46" y="428" width="188" height="106" rx="6" fill="#ffffff" stroke="#93c47d" stroke-width="2"/>
+<text x="140.0" y="465.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">product_base.（csv/parquet）</text>
+<text x="140.0" y="485.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">product_text.jsonl</text>
+<text x="140.0" y="505.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">extract_result_cleaned.jsonl</text>
+<text x="140.0" y="564" text-anchor="middle" font-size="12.5" fill="#5f6b7a">三方共用同一份口径</text>
+<rect x="46" y="586" width="188" height="100" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="140.0" y="619.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">data/schema.json</text>
+<text x="140.0" y="640.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">7 节点 · 8 关系</text>
+<text x="140.0" y="661.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">vocab 44 个标准词</text>
+<text x="140.0" y="716" text-anchor="middle" font-size="12.5" fill="#5f6b7a">唯一事实源</text>
+<text x="140.0" y="736" text-anchor="middle" font-size="12.5" fill="#5f6b7a">改一处全线生效</text>
+<line x1="140.0" y1="686" x2="140.0" y2="760" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="46" y="775" width="188" height="120" fill="#0b6b3a"/>
+<ellipse cx="140.0" cy="775" rx="94.0" ry="15" fill="#1f9d5c" stroke="#0b6b3a" stroke-width="2"/>
+<ellipse cx="140.0" cy="895" rx="94.0" ry="15" fill="#0b6b3a" stroke="#0b6b3a" stroke-width="2"/>
+<text x="140.0" y="818" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#ffffff">MySQL 8.0</text>
+<text x="140.0" y="842" text-anchor="middle" font-size="12.5" fill="#ffffff">product 表 1 万行</text>
+<text x="140.0" y="864" text-anchor="middle" font-size="11.5" fill="#ffffff">LOAD DATA 批量导入</text>
+<text x="140.0" y="932" text-anchor="middle" font-size="12.5" fill="#5f6b7a">价格 / 库存 / 上架状态</text>
+<text x="140.0" y="950" text-anchor="middle" font-size="12.5" fill="#5f6b7a">以它为准，图里只是快照</text>
+<text x="46" y="1110" text-anchor="start" font-size="12.5" fill="#5f6b7a">offline/data_clean.py</text>
+<rect x="276" y="140" width="470" height="990" rx="8" fill="#cfe2f3" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="174" text-anchor="middle" font-size="19" font-weight="bold" fill="#333333">② LLM 抽取 · 四层校验 · 建图 · 建索引</text>
+<rect x="321" y="198" width="380" height="66" rx="6" fill="#ffffff" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="225.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">build_extract_prompt()</text>
+<text x="511.0" y="246.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">Schema + 词表 + 方向约束</text>
+<line x1="511.0" y1="264" x2="511.0" y2="298" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="321" y="298" width="380" height="66" rx="6" fill="#ffffff" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="325.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">gemma-4-26b（LM Studio）</text>
+<text x="511.0" y="346.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">→ entities / relations JSON</text>
+<line x1="511.0" y1="364" x2="511.0" y2="398" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="302" y="398" width="418" height="96" rx="6" fill="#ffffff" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="440.04" text-anchor="middle" font-size="14" font-weight="normal" fill="#20180f">四层校验（代码闸门）</text>
+<text x="511.0" y="462.04" text-anchor="middle" font-size="14" font-weight="normal" fill="#20180f">结构 → 标签词表 → 方向 → 置信</text>
+<text x="511.0" y="516" text-anchor="middle" font-size="12.5" fill="#5f6b7a">不合格三元组在入图前丢弃</text>
+<line x1="511.0" y1="494" x2="511.0" y2="532" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="321" y="532" width="380" height="66" rx="6" fill="#ffffff" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="559.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">build_neo4j_graph.py</text>
+<text x="511.0" y="580.36" text-anchor="middle" font-size="13.5" font-weight="normal" fill="#20180f">MERGE 幂等 · sku_id 作主键</text>
+<line x1="511.0" y1="598" x2="511.0" y2="636" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="321" y="651" width="380" height="108" fill="#3c78d8"/>
+<ellipse cx="511.0" cy="651" rx="190.0" ry="17" fill="#6d9ee8" stroke="#3c78d8" stroke-width="2"/>
+<ellipse cx="511.0" cy="759" rx="190.0" ry="17" fill="#3c78d8" stroke="#3c78d8" stroke-width="2"/>
+<text x="511.0" y="698" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Neo4j 4.4.41</text>
+<text x="511.0" y="724" text-anchor="middle" font-size="13.5" fill="#ffffff">10044 节点 · 93059 关系</text>
+<text x="511.0" y="748" text-anchor="middle" font-size="13" fill="#ffffff">1 万商品 · 8 类目 · 建图 3.1s</text>
+<line x1="511.0" y1="774" x2="511.0" y2="812" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="302" y="812" width="418" height="106" rx="6" fill="#ffffff" stroke="#6fa8dc" stroke-width="2"/>
+<text x="511.0" y="847.5" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">build_faiss.py（BGE-M3 · 1024 维 + FAISS）</text>
+<text x="511.0" y="869.5" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">实体索引 4658 条 · 7 类标签分开建</text>
+<text x="511.0" y="891.5" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">product.index · 1 万条商品文案</text>
+<text x="511.0" y="946" text-anchor="middle" font-size="12.5" fill="#5f6b7a">实体索引供「实体链接」</text>
+<text x="511.0" y="964" text-anchor="middle" font-size="12.5" fill="#5f6b7a">商品索引供「向量兜底」</text>
+<text x="292" y="1110" text-anchor="start" font-size="12" fill="#5f6b7a">offline/extract_kg.py · build_neo4j_graph.py · build_faiss.py</text>
+<line x1="250" y1="610" x2="276" y2="610" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="772" y="140" width="600" height="990" rx="8" fill="#f8d7da" stroke="#e6a1a6" stroke-width="2"/>
+<text x="1072.0" y="174" text-anchor="middle" font-size="19" font-weight="bold" fill="#333333">③ 在线推理 · LangGraph 十节点</text>
+<ellipse cx="987" cy="202" rx="54" ry="20" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/><text x="987" y="207.76" text-anchor="middle" font-size="16" font-weight="bold" fill="#20180f">START</text>
+<rect x="887.0" y="224" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="246.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_intent</text>
+<text x="987.0" y="263.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">意图分流（4 类）</text>
+<line x1="987" y1="276" x2="987" y2="288" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="288" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="310.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_slot</text>
+<text x="987.0" y="327.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">槽位抽取（LLM + 正则）</text>
+<line x1="987" y1="340" x2="987" y2="352" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="352" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="374.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_link</text>
+<text x="987.0" y="391.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">实体链接（阈值 0.85）</text>
+<line x1="987" y1="404" x2="987" y2="416" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="416" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="438.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_gen</text>
+<text x="987.0" y="455.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">生成 Cypher（参数化）</text>
+<line x1="987" y1="468" x2="987" y2="480" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<polygon points="987,476.0 1110.0,524 987,572.0 864.0,524" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+<text x="987" y="519.64" text-anchor="middle" font-size="11.5" fill="#20180f">n_check 三道校验</text>
+<text x="987" y="536.64" text-anchor="middle" font-size="11.5" fill="#20180f">Product · RETURN · EXPLAIN</text>
+<polyline points="1094,524 1113,524 1113,442 1089.0,442" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="7,5" marker-end="url(#a)"/><text x="1105" y="434" font-size="10" fill="#b45309" text-anchor="start">重写≤3次</text>
+<line x1="987" y1="570" x2="987" y2="584" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="584" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="606.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_run</text>
+<text x="987.0" y="623.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">执行 Cypher · 按 sku 去重</text>
+<line x1="987" y1="636" x2="987" y2="648" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="648" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="670.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_rank</text>
+<text x="987.0" y="687.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">规则打分 Top6</text>
+<line x1="987" y1="700" x2="987" y2="712" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="887.0" y="712" width="200" height="52" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="987.0" y="734.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">n_answer</text>
+<text x="987.0" y="751.0" text-anchor="middle" font-size="12.5" font-weight="normal" fill="#20180f">生成推荐理由</text>
+<line x1="987" y1="764" x2="987" y2="776" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<ellipse cx="987" cy="798" rx="54" ry="20" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/><text x="987" y="803.76" text-anchor="middle" font-size="16" font-weight="bold" fill="#20180f">END</text>
+<rect x="1152" y="236" width="170" height="110" rx="6" fill="#ffffff" stroke="#b45f6d" stroke-width="2"/>
+<text x="1237.0" y="277.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">n_direct</text>
+<text x="1237.0" y="295.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">闲聊 / 售后 / 单品问答</text>
+<text x="1237.0" y="313.32" text-anchor="middle" font-size="12" font-weight="normal" fill="#20180f">不查图，直接回复</text>
+<polyline points="1087.0,250 1152,291" fill="none" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<text x="1119.5" y="272" text-anchor="middle" font-size="10" fill="#5f6b7a">非推荐意图</text>
+<polyline points="1237,346 1237,798 1041,798" fill="none" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="778" y="738" width="104" height="120" rx="6" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="830.0" y="783.14" text-anchor="middle" font-size="11.5" font-weight="normal" fill="#20180f">n_fallback</text>
+<text x="830.0" y="802.14" text-anchor="middle" font-size="11.5" font-weight="normal" fill="#20180f">向量兜底</text>
+<text x="830.0" y="821.14" text-anchor="middle" font-size="11.5" font-weight="normal" fill="#20180f">vector_fallback</text>
+<polyline points="880,564 830,564 830,738" fill="none" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<text x="838" y="558" text-anchor="start" font-size="10.5" fill="#5f6b7a">3 次仍失败</text>
+<polyline points="887.0,610 858,610 858,738" fill="none" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<text x="836" y="602" text-anchor="start" font-size="10" fill="#5f6b7a">0 条结果</text>
+<line x1="882" y1="798" x2="933" y2="798" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<text x="786" y="1110" text-anchor="start" font-size="12" fill="#5f6b7a">online/query_pipeline.py · ranker.py · 重试环有 3 次硬上限</text>
+<line x1="746" y1="700" x2="772" y2="700" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1398" y="140" width="492" height="990" rx="8" fill="#d6c26a" stroke="#b59a2a" stroke-width="2"/>
+<text x="1644.0" y="174" text-anchor="middle" font-size="19" font-weight="bold" fill="#333333">④ 对外服务与交互</text>
+<rect x="1444" y="198" width="400" height="76" rx="6" fill="#ffffff" stroke="#b59a2a" stroke-width="2"/>
+<text x="1644.0" y="229.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">FastAPI  online/service.py</text>
+<text x="1644.0" y="251.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">/api/recommend · /stream（SSE）</text>
+<line x1="1644.0" y1="274" x2="1644.0" y2="308" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1444" y="308" width="400" height="62" rx="6" fill="#ffffff" stroke="#b59a2a" stroke-width="2"/>
+<text x="1644.0" y="332.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">Streamlit  ui/app.py</text>
+<text x="1644.0" y="354.68" text-anchor="middle" font-size="13" font-weight="normal" fill="#20180f">商品卡片 + 推荐理由 + 耗时</text>
+<line x1="1644.0" y1="370" x2="1644.0" y2="402" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1424" y="402" width="440" height="448" rx="10" fill="#ffffff" stroke="#cbb26a" stroke-width="1.5"/>
+<text x="1442" y="432" font-size="14.5" font-weight="bold" fill="#333">电商智能导购</text>
+<rect x="1440" y="446" width="408" height="32" rx="16" fill="#eef2f7"/>
+<text x="1452" y="466" font-size="11.5" fill="#555">我是油皮，想找 200 以内不容易闷痘的防晒</text>
+<text x="1440" y="506" font-size="12" fill="#2f7d4f">为你找到 3 款，按「条件命中 → 评分 → 价格」排序：</text>
+<rect x="1438" y="522" width="412" height="64" rx="8" fill="#fafbfc" stroke="#e3e8ee"/>
+<text x="1452" y="547" font-size="11.5" font-weight="bold" fill="#222">SKU00101  清爽防晒霜SPF50</text>
+<text x="1452" y="569" font-size="10.5" fill="#666">¥149 · 命中「不闷痘 / 控油 / 油皮」· 评分 4.8</text>
+<rect x="1438" y="598" width="412" height="64" rx="8" fill="#fafbfc" stroke="#e3e8ee"/>
+<text x="1452" y="623" font-size="11.5" font-weight="bold" fill="#222">SKU00102  水感防晒乳SPF30</text>
+<text x="1452" y="645" font-size="10.5" fill="#666">¥99 · 命中「不闷痘 / 油皮」· 评分 4.5</text>
+<rect x="1438" y="674" width="412" height="64" rx="8" fill="#fafbfc" stroke="#e3e8ee"/>
+<text x="1452" y="699" font-size="11.5" font-weight="bold" fill="#222">SKU00106  平价学生防晒SPF30</text>
+<text x="1452" y="721" font-size="10.5" fill="#666">¥59 · 命中「不闷痘 / 油皮」· 评分 4.0</text>
+<text x="1440" y="766" font-size="10" fill="#999">来源 graph_kg · Cypher 重试 0 次 · 未命中约 6.5 s</text>
+<rect x="1424" y="876" width="440" height="132" rx="8" fill="#fde2d0" stroke="#d2691e" stroke-width="2"/>
+<text x="1644.0" y="904" text-anchor="middle" font-size="15" font-weight="bold" fill="#8a3b09">Redis 查询缓存（Cache-Aside）</text>
+<text x="1644.0" y="930" text-anchor="middle" font-size="12" fill="#5a2b0c">key = ecom:rec:（归一化 query 的 md5）· TTL 30 s</text>
+<text x="1644.0" y="954" text-anchor="middle" font-size="12" fill="#5a2b0c">命中 → 单次 0.13 ms，0 次模型调用</text>
+<text x="1644.0" y="978" text-anchor="middle" font-size="12" fill="#5a2b0c">未命中 → 走完十节点后回填；Redis 挂掉降级进程内 LRU</text>
+<text x="1418" y="1032" text-anchor="start" font-size="11.5" fill="#5f6b7a">demo.py（命令行）· EcomKGRecommendPipeline 唯一入口 · FastAPI 与 Streamlit 共用</text>
+<line x1="1372" y1="760" x2="1398" y2="760" stroke="#4a5568" stroke-width="2" marker-end="url(#a)"/>
+</svg>

@@ -40,6 +40,7 @@ from utils.llm_extractor import build_extract_prompt, normalize_entity_name
 # ---------------- ① 批量抽取 ----------------
 def load_done_sku_ids() -> set:
     """断点续跑：已经抽过的 sku 不再重复调模型（省钱、可重入）。"""
+    # 抽取结果存在才读
     if not os.path.exists(config.EXTRACT_RESULT_PATH):
         return set()
     done = set()

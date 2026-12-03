@@ -26,6 +26,7 @@ from utils.llm import chat, parse_json
 # 不做归一，"不致痘"和"不闷痘"会在图里变成两个节点，查询只能命中一半，
 # 图谱越用越碎 —— 这是图谱项目最常见的隐性质量问题。
 ALIAS_MAP = {
+    # 功效
     "Effect": {
         "不致痘": "不闷痘", "不长痘": "不闷痘", "不堵塞毛孔": "不闷痘",
         "清爽不油腻": "控油", "去油": "控油",
@@ -37,6 +38,7 @@ ALIAS_MAP = {
         "显气色": "显白",
         "不脱妆": "持久不脱妆", "持妆": "持久不脱妆",
     },
+    # 人群
     "Crowd": {
         "油性皮肤": "油皮", "大油皮": "油皮", "干性皮肤": "干皮",
         "混合皮": "混油皮", "混油": "混油皮",
@@ -45,12 +47,14 @@ ALIAS_MAP = {
         "学生": "学生党", "学生群体": "学生党",
         "熟龄": "熟龄肌", "初老": "熟龄肌",
     },
+    # 场景
     "Scene": {
         "上班": "通勤", "日常通勤": "通勤", "室外": "户外", "外出": "户外",
         "送人": "送礼", "礼物": "送礼", "约会妆": "约会",
         "熬夜": "熬夜后", "加班后": "熬夜后",
         "健身": "运动", "锻炼": "运动", "上学": "学生日常", "校园": "学生日常",
     },
+    # 属性
     "Attribute": {
         "无酒精": "不含酒精", "0酒精": "不含酒精", "无香": "无香精", "不加香精": "无香精",
         "防水": "防水防汗", "防汗": "防水防汗", "小样": "便携装", "旅行装": "便携装",
@@ -95,14 +99,20 @@ INTENTS = {"recommend", "product_qa", "after_sale", "chitchat"}
 
 def classify_intent(query: str, history: list = None) -> tuple:
     """返回 (intent, reason)。任何异常都落到 chitchat，保证链路不会因分类失败而崩。"""
+    # 准备数据
     history = history or []
+    # 调用模型
     history_text = "\n".join(f"{m.get('role')}: {m.get('content')}" for m in history[-6:]) or "（无）"
     try:
+        # 调用模型
         data = parse_json(chat(INTENT_PROMPT.format(history=history_text, input=query)))
+        # 解析结果
         intent = data.get("intent", "chitchat")
+        # 获取理由
         reason = data.get("reason", "")
     except Exception as e:
         intent, reason = "chitchat", f"解析失败: {e}"
+    # 返回的是两个值：`(最终意图, 理由)`
     return (intent if intent in INTENTS else "chitchat"), reason
 
 
@@ -135,6 +145,7 @@ SLOT_PROMPT = """你是电商导购的槽位抽取器，只输出 JSON，不要�
   "soft": ["最好清爽一点"], "keywords": []}}
 """
 
+# 价格正则表达式
 RANGE_PATTERN = re.compile(r"(\d+)\s*[-~到至]\s*(\d+)\s*元?")
 MAX_PATTERN = re.compile(r"(\d+)\s*元?\s*(以内|以下|之内|内)")
 LIMIT_PATTERN = re.compile(r"不超过\s*(\d+)")
