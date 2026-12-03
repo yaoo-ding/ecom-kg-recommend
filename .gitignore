@@ -16,7 +16,7 @@ data/raw/product_base.parquet
 # 1 万条造数产物与抽取结果（20MB+，可一条命令重建，不入库）
 data/raw/product_base.csv
 data/raw/product_text.jsonl
-data/raw/product.db
+data/raw/product.db*
 data/extract/
 .DS_Store
 data/.DS_Store
